@@ -1,4 +1,4 @@
-# mrv-floor
+# MRV-Atelier
 
 Phone-first shop floor app for VALENTINI. Floor staff see manufacturing orders, start them, report a problem, and finish them. Finishing takes the materials out of stock and adds the made product. They can also look at BOMs as a tree, count stock, and mark purchases received.
 
@@ -14,7 +14,7 @@ New orders, quotes and BOMs are made in the ERP, not here.
 ## Turn on GitHub Pages
 
 Settings > Pages > Build and deployment > Source: Deploy from a branch > Branch: `main`, folder `/ (root)` > Save.
-The app is then at https://melrvalentini.github.io/mrv-floor/
+The app is then at https://melrvalentini.github.io/mrv-atelier/
 
 ## Supabase setup it needs
 
