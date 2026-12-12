@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Floor</title>
+<meta name="claude:search" content="A phone-first shop floor app for a small workshop. Workers see manufacturing orders grouped as in progress, ready, problem, waiting on parts and waiting on purchase, open an order to see the materials it needs, report a problem or finish it to update stock. It also shows bills of materials as a vertical tree ending in the final product, stock with counts, and purchases to receive. Dark theme, like a simple MES or manufacturing execution app.">
+<meta name="theme-color" content="#050505">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Floor">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<style>
+@font-face{font-family:'Schibsted Grotesk';font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/schibsted-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Schibsted Grotesk';font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/schibsted-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{color-scheme:dark;--bg:#050505;--panel:#0d0d0c;--soft:#141413;--line:#232220;--edge:#3a3835;--ink:#ebe7e0;--mute:#9a968f;--acc:#c39a6b;--accsoft:#241c14;--warn:#e27d64;--warnsoft:#2a1511;--bad:#ff5a4a;--badsoft:#3a0f0b;--ok:#93b98c;--oksoft:#141f13;--run:#d9b56a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink)}
+.brand svg{height:15px;width:auto;display:block}
+.brand span{color:var(--mute);font-weight:500;font-size:16px}
+.tag{font-size:13px;color:var(--acc);background:var(--accsoft);border-radius:999px;padding:3px 10px}
+.tag.warn{color:var(--warn);background:var(--warnsoft)}
+nav.tabs{display:flex;gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin-left:auto}
+nav.tabs button{border:0;background:none;padding:8px 14px;border-radius:9px;min-height:40px;font-weight:500;color:var(--mute);font-size:15px;display:flex;align-items:center;gap:6px}
+nav.tabs button[aria-pressed=true]{background:var(--line);color:var(--ink)}
+nav.tabs .n{font-size:12px;color:var(--acc)}
+nav.tabs .n.bad{color:var(--bad)}
+nav.tabs svg{width:18px;height:18px}
+body.out nav.tabs,body.out #me{display:none}
+.me{border:1px solid var(--line);background:none;border-radius:10px;min-height:40px;padding:4px 10px;font-size:13px;color:var(--mute)}
+main{max-width:1100px;margin:0 auto;padding:16px 16px 110px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:6px 0 4px;font-weight:600}
+.sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+.sub b{color:var(--bad);font-weight:600}
+h2{font-size:15px;font-weight:600;color:var(--mute);margin:26px 0 10px;display:flex;align-items:center;gap:8px}
+h2 .c,summary .c{background:var(--soft);border-radius:999px;padding:1px 9px;font-size:13px;color:var(--ink)}
+h2.bad{color:var(--bad);font-size:17px}
+h2.bad .c{background:var(--badsoft);color:var(--bad)}
+h3{font-size:14px;font-weight:600;color:var(--warn);margin:18px 0 8px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px;min-height:44px;font-size:15px;font-weight:500}
+.btn.pri{background:var(--acc);color:#14110d;border-color:var(--acc);font-weight:600}
+.btn.big{min-height:52px;font-size:17px;padding:10px 20px}
+.btn.ghost{background:none}
+.btn.bad{color:var(--bad);border-color:#5a1d16;background:var(--badsoft)}
+.btn:disabled{opacity:.45;cursor:default}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;width:100%;display:flex;flex-direction:column;gap:6px}
+.card:hover{border-color:var(--edge)}
+.card.prob{border-color:#7a2219;background:#140806}
+.card .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.card .what{font-size:18px;font-weight:600;line-height:1.2}
+.meta{font-size:13px;color:var(--mute)}
+.why{font-size:14px}
+.qty{font-size:24px;font-weight:600;line-height:1;white-space:nowrap}
+.qty small{font-size:13px;color:var(--mute);font-weight:500;margin-left:2px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;border-radius:999px;padding:3px 10px;background:var(--soft);color:var(--mute);white-space:nowrap;font-weight:500}
+.chip i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.c-ok{color:var(--ok);background:var(--oksoft)}
+.c-run{color:var(--run);background:#221c0f}
+.c-warn{color:var(--warn);background:var(--warnsoft)}
+.c-bad{color:#fff;background:var(--bad)}
+.c-acc{color:var(--acc);background:var(--accsoft)}
+.why.ok{color:var(--ok)}.why.warn{color:var(--warn)}.why.bad{color:var(--bad)}
+details.fold{margin-top:22px;border-top:1px solid var(--line)}
+details.fold>summary{list-style:none;cursor:pointer;padding:14px 0;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:8px;min-height:44px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:'';width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);transition:transform .15s}
+details.fold[open]>summary::before{transform:rotate(45deg)}
+.empty{color:var(--mute);font-size:15px;padding:14px;border:1px dashed var(--line);border-radius:14px}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+.probbox{background:var(--badsoft);border:1px solid #7a2219;border-radius:12px;padding:12px;margin-top:16px}
+.probbox b{color:var(--bad);display:block;margin-bottom:4px}
+/* sheet */
+#sheet{position:fixed;inset:0;z-index:40;display:none;background:rgba(0,0,0,.6)}
+#sheet.on{display:block}
+#sh{position:absolute;inset:0;margin-left:auto;max-width:720px;background:var(--bg);border-left:1px solid var(--line);overflow-y:auto;padding:0 0 60px}
+.shhead{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;z-index:2}
+.shhead .t{font-weight:600;flex:1}
+.shbody{padding:16px}
+.back{border:1px solid var(--line);background:var(--panel);border-radius:10px;width:44px;height:44px;display:grid;place-items:center}
+.lbl{font-size:13px;color:var(--mute);margin:20px 0 8px;font-weight:500}
+.mats{display:flex;flex-direction:column;gap:6px}
+.mat{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.mat.short{border-color:#5a2a20}
+.mat .nm{font-weight:500;line-height:1.25}
+.mat .nm small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.mat .need{font-size:20px;font-weight:600;text-align:right;line-height:1.1}
+.mat .need small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.mat .have{font-size:13px;text-align:right;min-width:74px}
+.steps{white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px}
+textarea,input[type=text],input[type=number],input[type=search],input[type=email],input[type=password],select{width:100%;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+textarea{min-height:80px;resize:vertical}
+.fld{margin-bottom:12px}
+.fld label{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:24px;flex:none}
+.stepper input{text-align:center;font-size:24px;font-weight:600;min-height:52px}
+.effects{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px;display:flex;flex-direction:column;gap:4px}
+.effects .m{color:var(--warn)}.effects .p{color:var(--ok)}
+/* tree */
+.scroll{overflow-x:auto;padding-bottom:8px}
+.tree{display:inline-flex;flex-direction:column;align-items:center;min-width:100%;padding:8px 4px}
+.tn{display:flex;flex-direction:column;align-items:center}
+.kids{display:flex;align-items:flex-end}
+.kid{display:flex;flex-direction:column;align-items:center;position:relative;padding:0 6px}
+.kid::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--edge)}
+.kid:first-child::after{left:50%}.kid:last-child::after{right:50%}.kid:only-child::after{display:none}
+.stem{width:2px;height:16px;background:var(--edge)}
+.stem.lab{height:26px;position:relative}
+.stem.lab b{position:absolute;left:8px;top:3px;font-size:12px;color:var(--acc);white-space:nowrap;font-weight:600}
+.node{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center;min-width:104px;max-width:170px;font-size:14px;line-height:1.25}
+.node .k{font-size:12px;color:var(--mute);display:block;margin-top:2px}
+.node.raw{background:var(--soft)}
+.node.final{border-color:var(--acc);background:var(--accsoft);min-width:160px;font-size:16px;font-weight:600}
+.node.low{border-color:#5a2a20}
+.node.low .k{color:var(--warn)}
+.node.bad{border-color:var(--bad)}
+.node.bad .k{color:var(--bad)}
+button.node:hover{border-color:var(--edge)}
+.bomstep{font-size:12px;color:var(--mute);border:1px dashed var(--edge);border-radius:999px;padding:3px 10px;background:var(--bg);white-space:nowrap;min-height:30px}
+.node.mo{min-width:130px}
+.node.mo.here{outline:2px solid var(--acc)}
+.pick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.pick button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px}
+.pick button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);background:var(--accsoft)}
+.list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;width:100%}
+.li:last-child{border-bottom:0}
+.li:hover{background:var(--soft)}
+.li .nm{font-weight:500}
+.li .nm small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.li .num{font-size:22px;font-weight:600;text-align:right;line-height:1.1}
+.li .num small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.li .num.low{color:var(--warn)}
+.hist{display:flex;flex-direction:column;gap:2px}
+.hrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:baseline}
+.hrow .d{color:var(--mute);font-size:13px;white-space:nowrap}
+.hrow .q{font-weight:600}.hrow .q.m{color:var(--warn)}.hrow .q.p{color:var(--ok)}
+.big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.big3 div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.big3 b{display:block;font-size:26px;line-height:1.1}
+.big3 span{font-size:13px;color:var(--mute)}
+.login{max-width:420px;margin:8vh auto 0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.login h2{margin:0 0 6px;font-size:22px;color:var(--ink)}
+.lerr{color:var(--warn);font-size:14px;margin:10px 0 0;min-height:1em}
+#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:#111;border-radius:12px;padding:10px 12px 10px 16px;display:none;align-items:center;gap:12px;max-width:min(560px,calc(100% - 32px));font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#toast.on{display:flex}
+#toast button{border:0;background:#111;color:var(--ink);border-radius:8px;min-height:40px;padding:6px 12px;font-weight:600;flex:none}
+.foot{margin-top:40px;color:var(--mute);font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.foot button{border:1px solid var(--line);background:none;border-radius:8px;min-height:40px;padding:4px 12px;font-size:13px;color:var(--mute)}
+@media(max-width:760px){
+ nav.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:0;background:var(--panel);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around;z-index:30}
+ nav.tabs button{flex-direction:column;gap:2px;font-size:12px;padding:6px 8px;min-height:52px}
+ nav.tabs svg{width:22px;height:22px}
+ .me{margin-left:auto}
+ #sh{border-left:0}
+ #toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand" aria-label="VALENTINI Floor"><svg viewBox="3 28.5 526 79" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M47.9865 107.259L74.0587 28.7124L56.2372 28.7124L38.5257 83.9369L38.3057 83.9369L20.8143 28.7124L3.10283 28.7124L28.5149 107.259L47.9865 107.259Z"/><path d="M90.56 76.8963L100.791 48.0739L101.011 48.0739L110.912 76.8963L90.56 76.8963ZM92.2101 28.7124L62.5077 107.259L79.8891 107.259L86.0496 89.7674L115.422 89.7674L121.363 107.259L139.294 107.259L109.922 28.7124L92.2101 28.7124Z"/><path d="M141.164 28.7124L141.164 107.259L196.719 107.259L196.719 92.7376L158.436 92.7376L158.436 28.7124L141.164 28.7124Z"/><path d="M201.449 28.7124L201.449 107.259L261.074 107.259L261.074 92.7376L218.721 92.7376L218.721 73.486L256.784 73.486L256.784 60.0649L218.721 60.0649L218.721 43.2335L260.194 43.2335L260.194 28.7124L201.449 28.7124Z"/><path d="M267.785 28.7124L267.785 107.259L283.956 107.259L283.956 54.6745L284.176 54.6745L316.849 107.259L334.12 107.259L334.12 28.7124L317.949 28.7124L317.949 81.4067L317.729 81.4067L284.946 28.7124L267.785 28.7124Z"/><path d="M361.732 43.2335L361.732 107.259L379.004 107.259L379.004 43.2335L402.546 43.2335L402.546 28.7124L338.19 28.7124L338.19 43.2335L361.732 43.2335Z"/><path d="M406.616 28.7132L406.616 107.253L423.658 107.253L423.658 43.2346L434.688 43.2346L434.688 107.253L450.733 107.253L450.733 54.4798L450.753 54.4798L483.821 107.253L483.989 107.253L483.989 107.266L489.187 107.266L489.187 107.253L500.863 107.253L500.863 107.24L511.893 107.24L511.893 107.253L528.935 107.253L528.935 28.7132L511.893 28.7132L511.893 92.7249L500.863 92.7249L500.863 28.7132L484.818 28.7132L484.818 81.473L484.798 81.473L451.73 28.7132L450.868 28.7132L450.733 28.7132L445.535 28.7132L439.474 28.7132L423.658 28.7132L406.616 28.7132Z"/></svg><span>Floor</span></div>
+ <span class="tag" id="mode" hidden></span>
+ <nav class="tabs" id="tabs" aria-label="Sections">
+  <button data-tab="orders" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Orders<span class="n" id="nready"></span></button>
+  <button data-tab="boms" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="3" width="6" height="5" rx="1"/><rect x="15" y="3" width="6" height="5" rx="1"/><rect x="8.5" y="16" width="7" height="5" rx="1"/><path d="M6 8v4h12V8M12 12v4"/></svg>BOMs</button>
+  <button data-tab="stock" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 8l9-5 9 5-9 5-9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/></svg>Stock</button>
+  <button data-tab="buy" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 4h2l2 11h11l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>Purchases</button>
+ </nav>
+ <button class="me" id="me" hidden>Sign out</button>
+</header>
+<main id="v"><p class="sub">Loading…</p></main>
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Details"><div id="sh"></div></div>
+<div id="toast" role="status"><span id="tmsg"></span><button id="tundo">Undo</button></div>
+<script src="supabase.js"></script>
+<script>
+{
+const CFG={url:'https://tawsbbdlmzkigeusooiz.supabase.co',key:'sb_publishable_G62USD8x2PigApioMKbbTQ_nqYrnucH'};
+const LIVE=!!(window.supabase&&window.supabase.createClient)&&location.hash!=='#demo';
+const sb=LIVE?window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'floor.auth'}}):null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=n=>{n=+n||0;return Number.isInteger(n)?String(n):String(+n.toFixed(2))};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const DAY=864e5;const ago=d=>Date.now()-d*DAY;
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* sample data for the test version */
+function sample(){
+ const P=[['P01W02','Wheel, single, brushed',30,20,false],['P02E01','Wheel bracket (étrier)',15,10,false],['P03S01','Shell panel, aluminium',4,6,false],['P03H01','Hinge, piano, 60 cm',9,4,false],['P04F01','Lining fabric, meters',8,5,false],['P04G01','Glue, contact, liters',3,1,false],['P05L01','Leather handle',5,3,false],['P05K01','Lock, brass',2,3,false],['P06F02','Felt sheet',20,10,false],['P01W01','Double wheel, assembled',2,8,false],['M01S00','Shell M00, assembled',0,2,false],['M01L00','Lining set M00',1,2,false],['M01M00','Malle Moderne M00',1,0,true],['A01P00','Packing mat',4,5,true]].map(([id,name,stock,minimum,selling])=>({id,name,stock,minimum,selling}));
+ const B=[
+  {id:'b-wheel',processes:'Press the two wheels onto the axle.\nFix the axle in the bracket, 4 screws.\nSpin test: no wobble.',in:[['P01W02',2],['P02E01',1]],out:[['P01W01',1]]},
+  {id:'b-shell',processes:'Join two panels with the hinge.\nRivet every 5 cm.\nCheck the lid closes flush.',in:[['P03S01',2],['P03H01',1]],out:[['M01S00',1]]},
+  {id:'b-lining',processes:'Cut fabric to the M00 pattern.\nGlue the back panel first, then the sides.',in:[['P04F01',2.5],['P04G01',0.2]],out:[['M01L00',1]]},
+  {id:'b-malle',processes:'Fit the lining set into the shell.\nMount 4 double wheels on the base plate.\nFit handle and lock.\nFinal check and polish.',in:[['P01W01',4],['M01S00',1],['M01L00',1],['P05L01',1],['P05K01',1]],out:[['M01M00',1]]},
+  {id:'b-mat',processes:'Cut felt to size and fold edges.',in:[['P06F02',2]],out:[['A01P00',1]]},
+  {id:'b-lock',processes:'Fit the brass lock to the mat strap.',in:[['P05K01',1],['P06F02',1]],out:[['A01P00',1]]}
+ ];
+ const bin=[],bout=[];
+ B.forEach(b=>{b.in.forEach(([p,m])=>bin.push({bom_id:b.id,products_id:p,multiple:m}));b.out.forEach(([p,m])=>bout.push({bom_id:b.id,products_id:p,multiple:m}));delete b.in;delete b.out});
+ B.pop();bin.splice(-2);bout.pop();
+ const mo=[
+  {id:'m1',name:'MO1220260004',status:'ready',bom:'b-malle',finished:3,notes:'For the January show.',date_created:ago(2)},
+  {id:'m2',name:'MO1220260005',status:'ready',bom:'b-wheel',finished:10,notes:'',date_created:ago(2.1)},
+  {id:'m3',name:'MO1220260006',status:'ready',bom:'b-shell',finished:3,notes:'',date_created:ago(2.1)},
+  {id:'m4',name:'MO1220260007',status:'in_progress',bom:'b-lining',finished:2,notes:'Fabric cut, gluing today.',date_created:ago(2.1)},
+  {id:'m5',name:'MO1220260008',status:'problem',bom:'b-mat',finished:5,notes:'Problem: Cutting table blade is broken.',date_created:ago(1)},
+  {id:'m7',name:'MO1220260009',status:'ready',bom:'b-malle',finished:2,notes:'',date_created:ago(.5)},
+  {id:'m6',name:'MO1220260003',status:'finished',bom:'b-wheel',finished:4,notes:'',date_created:ago(6),done_at:ago(5)}
+ ];
+ const po=[{id:60,name:'PO1220260001',status:'published',quantity:6,date_created:ago(3),pid:'P03S01'},{id:61,name:'PO1220260002',status:'draft',quantity:40,date_created:ago(1),pid:'P01W02'},{id:59,name:'PO1120260009',status:'finished',quantity:10,date_created:ago(9),pid:'P04F01'}];
+ const products_po=po.map(o=>({po_id:o.id,products_id:o.pid}));po.forEach(o=>delete o.pid);
+ const sm=[
+  {id:uid(),product:'P01W02',quantity:-8,type:'manufacturing',note:'Used by MO1220260003',date_created:ago(5)},
+  {id:uid(),product:'P02E01',quantity:-4,type:'manufacturing',note:'Used by MO1220260003',date_created:ago(5)},
+  {id:uid(),product:'P01W01',quantity:4,type:'manufacturing',note:'Made by MO1220260003',date_created:ago(5)},
+  {id:uid(),product:'P04F01',quantity:10,type:'purchase',note:'Received PO1120260009',date_created:ago(8)},
+  {id:uid(),product:'P03S01',quantity:-2,type:'adjustment',note:'Count: 4 found',date_created:ago(4)}
+ ];
+ return{products:P,bom:B,bin,bout,mo,po,products_po,sm};
+}
+const DEMOKEY='mrvfloor.demo.v3';
+let D=LIVE?(ls.get('floor.cache')||{products:[],bom:[],bin:[],bout:[],mo:[],po:[],products_po:[],sm:[]}):(ls.get(DEMOKEY)||sample());
+let SETUP=true,AUTHED=!LIVE,EMAIL='',LOADED=!LIVE,BUSY=false;
+const saveDemo=()=>{if(!LIVE)ls.set(DEMOKEY,D)};
+
+/* live data */
+async function load(){
+ if(!LIVE)return;
+ const t=n=>sb.from(n).select('*');
+ const names=['products','bom','products_bom_in','products_bom_out','mo','po','products_po','stock_movements'];
+ const r=await Promise.all(names.map(t));
+ const bad=r.find(x=>x.error);
+ if(bad){toast(navigator.onLine?'Could not load: '+bad.error.message:'You’re offline. Showing the last data loaded.');return}
+ const ts=v=>v?Date.parse(v)||0:0;
+ const [p,b,bi,bo,mo,po,ppo,sm]=r.map(x=>x.data||[]);
+ D={products:p,bom:b,bin:bi,bout:bo,mo:mo.map(m=>({...m,date_created:ts(m.date_created),done_at:m.status==='finished'?ts(m.date_updated):0})),po:po.map(o=>({...o,date_created:ts(o.date_created)})),products_po:ppo,sm:sm.filter(s=>s.status==='published').map(s=>({...s,date_created:ts(s.date_created)}))};
+ LOADED=true;ls.set('floor.cache',D);
+ if(!D.products.length&&!D.mo.length)toast('This account can’t see any data yet.');
+}
+
+/* lookups */
+const P=id=>D.products.find(p=>p.id===id)||{id,name:id||'?',stock:0};
+const pname=id=>P(id).name||id;
+const B=id=>D.bom.find(b=>b.id===id);
+const ins=b=>D.bin.filter(r=>r.bom_id===b&&r.products_id);
+const outs=b=>D.bout.filter(r=>r.bom_id===b&&r.products_id);
+const maker=pid=>{const r=D.bout.find(r=>r.products_id===pid);return r?r.bom_id:null};
+const bomName=b=>outs(b).map(r=>pname(r.products_id)).join(' + ')||'BOM with no product out';
+const M=id=>D.mo.find(m=>m.id===id);
+const qtyOf=m=>+m.finished||0;
+const OPEN=['ready','waiting_parts','waiting_purchase','blocked','in_progress','problem'];
+const isOpen=m=>OPEN.includes(m.status);
+const probOf=m=>{const l=String(m.notes||'').split('\n').filter(x=>/Problem: /.test(x));return l.length?l[l.length-1].replace(/^.*?Problem: /,''):''};
+const moName=m=>m.name||'Order of '+fmtD(m.date_created);
+const poProd=o=>(D.products_po.find(r=>r.po_id===o.id)||{}).products_id;
+const fmtD=t=>t?new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'}):'';
+const today=()=>{const d=new Date();return d.toLocaleDateString(undefined,{day:'numeric',month:'short'})};
+const mult=r=>+r.multiple||1;
+
+/* in-progress and problem orders take stock first, then oldest first */
+function plan(){
+ const avail={};D.products.forEach(p=>avail[p.id]=+p.stock||0);
+ const first=m=>m.status==='in_progress'||m.status==='problem';
+ const open=D.mo.filter(isOpen).sort((a,b)=>first(b)-first(a)||a.date_created-b.date_created);
+ const res={};
+ for(const m of open){
+  const per={};ins(m.bom).forEach(r=>per[r.products_id]=(per[r.products_id]||0)+mult(r));
+  const needs=Object.keys(per).map(p=>({p,per:per[p],need:qtyOf(m)*per[p],have:avail[p]||0}));
+  const shorts=needs.filter(n=>n.need>n.have+1e-9);
+  if(first(m)||!shorts.length)needs.forEach(n=>avail[n.p]=(avail[n.p]||0)-Math.min(n.need,Math.max(0,avail[n.p]||0)));
+  shorts.forEach(n=>n.w=waitingOn(n.p,m.id));
+  const kind=!shorts.length?null:shorts.some(n=>!maker(n.p))?'purchase':'parts';
+  res[m.id]={needs,shorts,kind,state:m.status==='problem'?'problem':m.status==='in_progress'?'run':shorts.length?'blocked':'ready'};
+ }
+ return res;
+}
+function waitingOn(pid,exceptMo){
+ const m=D.mo.find(x=>x.id!==exceptMo&&isOpen(x)&&outs(x.bom).some(r=>r.products_id===pid));
+ if(m)return{kind:'mo',m};
+ const o=D.po.find(x=>(x.status==='published'||x.status==='draft')&&poProd(x)===pid);
+ if(o)return{kind:'po',o};
+ return null;
+}
+const KIND={parts:'Waiting on parts',purchase:'Waiting on purchase'};
+/* test version only: set Ready / Waiting the way Supabase does */
+function syncStatus(){const pl=plan();D.mo.forEach(m=>{const r=pl[m.id];if(r&&r.state!=='run'&&r.state!=='problem')m.status=r.state==='ready'?'ready':'waiting_'+r.kind})}
+function whyLine(m,r){
+ if(!r)return'';
+ if(r.state==='problem')return`<div class="why bad">${esc(probOf(m)||'Problem reported')}</div>`;
+ if(r.state==='ready')return'<div class="why ok">Everything it needs is in stock</div>';
+ const s=r.shorts.map(n=>`${esc(pname(n.p))} (${n.w?n.w.kind==='mo'?esc(moName(n.w.m)):'purchase '+esc(n.w.o.name||n.w.o.id):maker(n.p)?'no order yet':'not ordered yet'})`);
+ if(!s.length)return'';
+ return`<div class="why warn">${r.state==='run'?'Short: ':'Waiting on '}${s.join(', ')}</div>`;
+}
+/* which order a part feeds comes from the BOMs: an open order that uses what this one makes */
+const usesOf=m=>{const o=outs(m.bom).map(r=>r.products_id);return D.mo.filter(x=>x!==m&&isOpen(x)&&ins(x.bom).some(r=>o.includes(r.products_id))).sort((a,b)=>a.date_created-b.date_created)[0]};
+const feedsOf=m=>{const i=ins(m.bom).map(r=>r.products_id);return D.mo.filter(x=>x!==m&&isOpen(x)&&outs(x.bom).some(r=>i.includes(r.products_id))&&usesOf(x)===m)};
+function rootOf(m){let x=m,i=0,u;while((u=usesOf(x))&&i++<20)x=u;return x}
+function finalOf(m){const r=rootOf(m);return r===m?'':pname(outs(r.bom)[0]?.products_id)}
+
+/* toast and undo (undo only in the test version) */
+let undoSnap=null,tT=null;
+function toast(msg,undo){const t=document.getElementById('toast');document.getElementById('tmsg').textContent=msg;document.getElementById('tundo').style.display=undo?'':'none';t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),6000)}
+document.getElementById('tundo').addEventListener('click',()=>{if(!undoSnap)return;D=JSON.parse(undoSnap);undoSnap=null;saveDemo();document.getElementById('toast').classList.remove('on');render()});
+
+/* one way to change things: the server in the live app, this browser in the test version */
+async function act(msg,local,remote){
+ if(BUSY)return;
+ if(!LIVE){undoSnap=JSON.stringify(D);local();saveDemo();render();toast(msg,true);return}
+ BUSY=true;
+ try{const{error}=await remote();if(error){toast(navigator.onLine?'Not saved: '+error.message:'You’re offline. Nothing was saved.');return}
+  await load();render();toast(msg)}
+ finally{BUSY=false}
+}
+/* in the test version, stock changes the way Supabase will do it */
+function move(pid,q,type,note){if(!q)return;D.sm.push({id:uid(),product:pid,quantity:q,type,note,date_created:Date.now()});const p=P(pid);p.stock=+(((+p.stock||0)+q).toFixed(3))}
+const mo=(m,v)=>sb.from('mo').update(v).eq('id',m.id);
+
+/* views */
+let TAB=ls.get('floor.tab')||'orders',stockF='all',q='',treeP=null;
+const V=document.getElementById('v');
+function render(){
+ if(LIVE&&!AUTHED)return;
+ if(!LIVE)syncStatus();
+ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===TAB));
+ const pl=plan();const vals=Object.values(pl);const nr=vals.filter(r=>r.state==='ready').length,np=vals.filter(r=>r.state==='problem').length;
+ const n=document.getElementById('nready');n.textContent=np?'!'+np:nr||'';n.className='n'+(np?' bad':'');
+ const md=document.getElementById('mode');md.hidden=LIVE;md.textContent='Test version, sample data';
+ V.innerHTML=({orders:vOrders,boms:vBoms,stock:vStock,buy:vBuy}[TAB]||vOrders)(pl)+(LIVE?'':'<div class="foot">Test version: changes stay in this browser only. <button id="reset">Reset sample data</button></div>');
+ if(SH.classList.contains('on')&&cur)cur();
+}
+function chipFor(m,r){
+ if(m.status==='finished')return'<span class="chip"><i></i>Done</span>';
+ if(m.status==='archived')return'<span class="chip"><i></i>Cancelled</span>';
+ if(!r)return'';
+ return{ready:'<span class="chip c-ok"><i></i>Ready</span>',run:'<span class="chip c-run"><i></i>In progress</span>',problem:'<span class="chip c-bad"><i></i>Problem</span>',blocked:`<span class="chip c-warn"><i></i>${KIND[r.kind]}</span>`}[r.state];
+}
+function moCard(m,r){
+ const out=outs(m.bom)[0];const fin=finalOf(m);
+ return`<button class="card${r&&r.state==='problem'?' prob':''}" data-mo="${esc(m.id)}"><div class="top"><div><div class="what">${esc(out?pname(out.products_id):bomName(m.bom))}</div><div class="meta">${esc(moName(m))}${fin?' · for '+esc(fin):''}</div></div><div class="qty">${num(m.status==='finished'?m.finished:qtyOf(m))}<small>pcs</small></div></div><div class="row">${chipFor(m,r)}${m.status==='finished'?`<span class="meta">${fmtD(m.done_at||m.date_created)}</span>`:''}</div>${r?whyLine(m,r):''}</button>`;
+}
+function vOrders(pl){
+ const open=D.mo.filter(isOpen).sort((a,b)=>a.date_created-b.date_created);
+ const by=s=>open.filter(m=>pl[m.id].state===s);
+ const run=by('run'),rdy=by('ready'),prob=by('problem'),blk=by('blocked');
+ const done=D.mo.filter(m=>m.status==='finished').sort((a,b)=>(b.done_at||b.date_created)-(a.done_at||a.date_created));
+ const g=l=>l.length?`<div class="cards">${l.map(m=>moCard(m,pl[m.id])).join('')}</div>`:'';
+ const probSec=prob.length?`<h2 class="bad">Problem <span class="c">${prob.length}</span></h2>${g(prob)}`:'<h2>Problem <span class="c">0</span></h2><div class="empty">No problems reported.</div>';
+ const kinds=['purchase','parts'].map(k=>[k,blk.filter(m=>pl[m.id].kind===k)]).filter(x=>x[1].length);
+ return`<h1>Orders</h1><p class="sub">${prob.length?`<b>${prob.length} problem${prob.length>1?'s':''}</b> · `:''}${rdy.length} ready to start, ${run.length} in progress, ${blk.length} waiting</p>
+ ${run.length?`<h2>In progress <span class="c">${run.length}</span></h2>${g(run)}`:''}
+ <h2>Ready to start <span class="c">${rdy.length}</span></h2>${rdy.length?g(rdy):'<div class="empty">Nothing is ready right now.</div>'}
+ ${prob.length?probSec:''}
+ ${blk.length?`<details class="fold"><summary>Waiting <span class="c">${blk.length}</span></summary>${kinds.map(([k,l])=>`<h3>${KIND[k]} · ${l.length}</h3>${g(l)}`).join('')}</details>`:''}
+ ${done.length?`<details class="fold"><summary>Done <span class="c">${done.length}</span></summary>${g(done)}</details>`:''}
+ ${prob.length?'':probSec}
+ ${LIVE&&!D.mo.length&&LOADED?'<p class="note">No manufacturing orders yet. They are created in the ERP.</p>':''}`;
+}
+/* reverse tree: what goes in sits on top, flowing down to the product */
+function bomTree(pid,seen){
+ seen=seen||new Set();const b=maker(pid);const p=P(pid);
+ const low=(+p.stock||0)<(+p.minimum||0);
+ const card=`<button class="node ${p.selling?'final':b?'':'raw'}${low&&!p.selling?' low':''}" data-prod="${esc(pid)}">${esc(pname(pid))}<span class="k">${esc(pid)} · ${num(p.stock)} in stock</span></button>`;
+ if(!b||seen.has(b))return`<div class="tn">${card}</div>`;
+ seen.add(b);
+ const kids=ins(b).map(r=>`<div class="kid">${bomTree(r.products_id,seen)}<div class="stem lab"><b>× ${num(mult(r))}</b></div></div>`).join('');
+ const openN=D.mo.filter(m=>isOpen(m)&&m.bom===b).length;
+ return`<div class="tn">${kids?`<div class="kids">${kids}</div><div class="stem"></div>`:''}<button class="bomstep" data-bom="${esc(b)}">BOM${openN?` · ${openN} open order${openN>1?'s':''}`:''}</button><div class="stem"></div>${card}</div>`;
+}
+function vBoms(){
+ let finals=D.products.filter(p=>p.selling&&maker(p.id));
+ if(!finals.length)finals=D.products.filter(p=>maker(p.id)&&!D.bin.some(r=>r.products_id===p.id));
+ if(!treeP||!finals.some(f=>f.id===treeP))treeP=finals[0]?.id;
+ return`<h1>BOMs</h1><p class="sub">Each BOM makes the parts the next one uses, down to the final product. Tap a part or a BOM to open it.</p>
+ <div class="pick">${finals.map(f=>`<button data-tp="${esc(f.id)}" aria-pressed="${f.id===treeP}">${esc(pname(f.id))}</button>`).join('')}</div>
+ ${treeP?`<div class="scroll"><div class="tree">${bomTree(treeP)}</div></div>`:'<div class="empty">No final products with a BOM yet.</div>'}
+ <h2>All BOMs <span class="c">${D.bom.length}</span></h2>
+ ${D.bom.length?`<div class="list">${D.bom.map(b=>`<button class="li" data-bom="${esc(b.id)}"><div class="nm">${esc(bomName(b.id))}<small>Uses ${ins(b.id).map(r=>num(mult(r))+' × '+esc(pname(r.products_id))).join(', ')||'nothing yet'}</small></div><div class="num" style="font-size:15px">${D.mo.filter(m=>isOpen(m)&&m.bom===b.id).length} open</div></button>`).join('')}</div>`:''}`;
+}
+function vStock(){
+ let l=D.products.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+ const low=p=>(+p.stock||0)<(+p.minimum||0);
+ if(stockF==='final')l=l.filter(p=>p.selling);
+ if(stockF==='parts')l=l.filter(p=>!p.selling);
+ if(stockF==='low')l=l.filter(low);
+ if(q)l=l.filter(p=>(p.name+' '+p.id).toLowerCase().includes(q.toLowerCase()));
+ const nlow=D.products.filter(low).length;
+ return`<h1>Stock</h1><p class="sub">${nlow} below minimum. Finishing an order or receiving a purchase updates stock by itself.</p>
+ <div class="fld"><input type="search" id="q" placeholder="Search name or code" value="${esc(q)}" aria-label="Search stock"></div>
+ <div class="pick">${[['all','All'],['final','Final products'],['parts','Parts'],['low','Low ('+nlow+')']].map(([k,t])=>`<button data-sf="${k}" aria-pressed="${stockF===k}">${t}</button>`).join('')}</div>
+ ${l.length?`<div class="list">${l.map(p=>`<button class="li" data-prod="${esc(p.id)}"><div class="nm">${esc(pname(p.id))}<small>${esc(p.id)}${p.selling?' · final product':''}</small></div><div class="num${low(p)?' low':''}">${num(p.stock)}<small>${p.minimum?'min '+num(p.minimum):''}</small></div></button>`).join('')}</div>`:'<div class="empty">Nothing matches.</div>'}`;
+}
+function poCard(o){
+ const pid=poProd(o);
+ const chip={draft:'<span class="chip c-acc"><i></i>Quote</span>',published:'<span class="chip c-run"><i></i>Ordered</span>',finished:'<span class="chip c-ok"><i></i>Received</span>'}[o.status]||'';
+ return`<div class="card"><div class="top"><div><div class="what">${esc(pid?pname(pid):'No product')}</div><div class="meta">${esc(o.name||'PO '+o.id)} · ${fmtD(o.date_created)}</div></div><div class="qty">${num(o.quantity)}<small>pcs</small></div></div><div class="row">${chip}${o.status==='published'?`<button class="btn pri" data-po-recv="${esc(o.id)}"${SETUP?'':' disabled'}>Mark received</button>`:''}</div></div>`;
+}
+function vBuy(){
+ const g=s=>D.po.filter(o=>o.status===s).sort((a,b)=>b.date_created-a.date_created);
+ const ord=g('published'),qt=g('draft'),rec=g('finished');
+ return`<h1>Purchases</h1><p class="sub">When ordered goods arrive, mark them received. That adds them to stock.</p>
+ <h2>Ordered <span class="c">${ord.length}</span></h2>${ord.length?`<div class="cards">${ord.map(poCard).join('')}</div>`:'<div class="empty">Nothing on the way.</div>'}
+ ${qt.length?`<details class="fold"><summary>Quotes <span class="c">${qt.length}</span></summary><div class="cards">${qt.map(poCard).join('')}</div></details>`:''}
+ ${rec.length?`<details class="fold"><summary>Received <span class="c">${rec.length}</span></summary><div class="cards">${rec.map(poCard).join('')}</div></details>`:''}`;
+}
+
+/* sheet */
+const SH=document.getElementById('sheet');let cur=null;
+function openSheet(fn){cur=fn;SH.classList.add('on');fn();document.getElementById('sh').scrollTop=0}
+function closeSheet(){SH.classList.remove('on');cur=null}
+const head=t=>`<div class="shhead"><button class="back" id="close" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="t">${t}</div></div>`;
+const shw=h=>document.getElementById('sh').innerHTML=h;
+const on=(i,f)=>{const e=document.getElementById(i);if(e)e.onclick=f};
+
+function moTree(m,here,pl){
+ const kids=feedsOf(m);
+ const r=pl[m.id];const st=m.status==='finished'?'Done':r?{ready:'Ready',run:'In progress',problem:'Problem',blocked:KIND[r.kind]}[r.state]:'';
+ const card=`<button class="node mo${m.id===here?' here':''}${r&&r.state==='problem'?' bad':r&&r.state==='blocked'?' low':''}" data-mo="${esc(m.id)}">${esc(pname(outs(m.bom)[0]?.products_id))} × ${num(qtyOf(m))}<span class="k">${esc(moName(m))} · ${st}</span></button>`;
+ if(!kids.length)return`<div class="tn">${card}</div>`;
+ return`<div class="tn"><div class="kids">${kids.map(k=>`<div class="kid">${moTree(k,here,pl)}<div class="stem"></div></div>`).join('')}</div><div class="stem"></div>${card}</div>`;
+}
+function showMo(id){
+ const m=M(id);if(!m)return closeSheet();
+ const all=plan();const r=all[m.id];const out=outs(m.bom);const qn=m.status==='finished'?+m.finished||0:qtyOf(m);
+ const root=rootOf(m);const chain=isOpen(m)&&(root!==m||feedsOf(m).length>0);
+ const dis=SETUP?'':' disabled';
+ const needs=ins(m.bom).map(x=>{const sh=r?r.shorts.find(s=>s.p===x.products_id):null;return{x,have:+P(x.products_id).stock||0,need:qn*mult(x),sh}});
+ let acts='';
+ if(isOpen(m)){
+  acts=m.status==='problem'
+   ?`<div class="probbox"><b>Problem</b>${esc(probOf(m)||'No details given.')}</div><div class="row" style="margin-top:12px"><button class="btn pri big" id="fixed"${dis}>Problem fixed</button></div>`
+   :`<div class="row" style="margin-top:16px">${m.status!=='in_progress'?`<button class="btn big" id="start">Start</button>`:''}<button class="btn pri big" id="finish"${dis}>Finish</button><button class="btn bad big" id="prob"${dis}>Problem</button></div>`;
+ }
+ shw(head(esc(moName(m)))+`<div class="shbody">
+ <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h1 style="font-size:30px">${esc(out.length?out.map(x=>pname(x.products_id)).join(' + '):bomName(m.bom))}</h1><div class="row">${chipFor(m,r)}<span class="meta">Created ${fmtD(m.date_created)}${finalOf(m)?' · for '+esc(finalOf(m)):''}</span></div></div><div class="qty" style="font-size:36px">${num(qn)}<small>${m.status==='finished'?'made':'to make'}</small></div></div>
+ ${!qtyOf(m)&&isOpen(m)?'<p class="note">Total finished is empty on this order. Set it in the ERP.</p>':''}
+ ${acts}
+ <div class="lbl">Materials for ${num(qn)}${m.status==='finished'?', used':''}</div>
+ ${needs.length?`<div class="mats">${needs.map(n=>`<div class="mat${n.sh&&isOpen(m)?' short':''}"><div class="nm">${esc(pname(n.x.products_id))}<small>${esc(n.x.products_id)}${n.sh&&n.sh.w?` · ${n.sh.w.kind==='mo'?'being made in '+esc(n.sh.w.m.name||'another order'):'on purchase '+esc(n.sh.w.o.name||n.sh.w.o.id)}`:''}</small></div><div class="need">${num(n.need)}<small>${num(qn)} × ${num(mult(n.x))}</small></div><div class="have">${isOpen(m)?`<span class="chip ${n.sh?'c-warn':'c-ok'}">${num(n.have)} in stock</span>`:''}</div></div>`).join('')}</div>`:'<div class="empty">This BOM lists no materials.</div>'}
+ ${B(m.bom)?.processes?`<div class="lbl">Steps</div><div class="steps">${esc(B(m.bom).processes)}</div>`:''}
+ ${chain?`<div class="lbl">Path to ${esc(pname(outs(root.bom)[0]?.products_id))}</div><div class="scroll"><div class="tree">${moTree(root,m.id,all)}</div></div>`:''}
+ <div class="lbl">Notes</div><textarea id="mnotes" aria-label="Notes">${esc(m.notes||'')}</textarea>
+ <div class="row" style="margin-top:8px"><button class="btn" id="savenote">Save note</button></div>
+ </div>`);
+ on('start',()=>act(`${moName(m)} started`,()=>{m.status='in_progress'},()=>mo(m,{status:'in_progress'})));
+ on('finish',()=>openSheet(()=>showFinish(m.id)));
+ on('prob',()=>openSheet(()=>showProblem(m.id)));
+ on('fixed',()=>{const nt=(m.notes?m.notes+'\n':'')+today()+' · Problem fixed';act('Problem marked fixed',()=>{m.status='in_progress';m.notes=nt},()=>mo(m,{status:'in_progress',notes:nt}))});
+ on('savenote',()=>{const v=document.getElementById('mnotes').value;act('Note saved',()=>{m.notes=v},()=>mo(m,{notes:v}))});
+}
+function showProblem(id){
+ const m=M(id);
+ shw(head('Problem on '+esc(moName(m)))+`<div class="shbody">
+ <h1 style="font-size:28px">What's wrong?</h1><p class="sub">The order moves to Problem, in red at the top of Orders, until someone marks it fixed.</p>
+ <div class="fld"><label for="ptxt">For example: machine broken, power cut, part damaged</label><textarea id="ptxt"></textarea></div>
+ <div class="row"><button class="btn bad big" id="pdo">Report problem</button><button class="btn big ghost" id="pback">Back</button></div></div>`);
+ on('pback',()=>openSheet(()=>showMo(id)));
+ on('pdo',async()=>{const t=document.getElementById('ptxt').value.trim();if(!t){toast('Write a few words about the problem.');return}
+  const nt=(m.notes?m.notes+'\n':'')+today()+' · Problem: '+t.replace(/\s+/g,' ');
+  await act('Problem reported',()=>{m.status='problem';m.notes=nt},()=>mo(m,{status:'problem',notes:nt}));openSheet(()=>showMo(id))});
+ setTimeout(()=>{const e=document.getElementById('ptxt');if(e)e.focus()},30);
+}
+function showFinish(id){
+ const m=M(id);let n=qtyOf(m);
+ const draw=()=>{document.getElementById('fx').innerHTML=ins(m.bom).map(r=>`<div class="m">− ${num(n*mult(r))} ${esc(pname(r.products_id))}</div>`).concat(outs(m.bom).map(r=>`<div class="p">+ ${num(n*mult(r))} ${esc(pname(r.products_id))}</div>`)).join('')};
+ shw(head('Finish '+esc(moName(m)))+`<div class="shbody">
+ <div class="fld"><label for="fn">How many were made? The order is for ${num(qtyOf(m))}.</label><div class="stepper"><button id="fminus" aria-label="One less">−</button><input id="fn" type="number" inputmode="decimal" min="0" value="${num(n)}"><button id="fplus" aria-label="One more">+</button></div></div>
+ <div class="lbl">Stock will change by itself</div><div class="effects" id="fx"></div>
+ <div class="row" style="margin-top:18px"><button class="btn pri big" id="fdo">Finish and update stock</button><button class="btn big ghost" id="fback">Back</button></div></div>`);
+ const inp=document.getElementById('fn');
+ inp.oninput=()=>{n=Math.max(0,+inp.value||0);draw()};
+ on('fminus',()=>{n=Math.max(0,n-1);inp.value=n;draw()});
+ on('fplus',()=>{n=n+1;inp.value=n;draw()});
+ on('fback',()=>openSheet(()=>showMo(id)));
+ on('fdo',async()=>{if(!(n>0)){toast('Enter how many you made.');return}
+  await act(`${moName(m)} done. Stock updated.`,()=>{ins(m.bom).forEach(r=>move(r.products_id,-(n*mult(r)),'manufacturing','Used by '+moName(m)));outs(m.bom).forEach(r=>move(r.products_id,n*mult(r),'manufacturing','Made by '+moName(m)));m.status='finished';m.finished=n;m.done_at=Date.now()},()=>mo(m,{status:'finished',finished:n}));
+  openSheet(()=>showMo(id))});
+ draw();
+}
+function showProd(id){
+ const p=P(id);const b=maker(id);const used=D.bin.filter(r=>r.products_id===id);
+ const h=D.sm.filter(s=>s.product===id).sort((a,b)=>b.date_created-a.date_created).slice(0,60);
+ const openNeed=Object.values(plan()).reduce((s,r)=>s+r.needs.filter(n=>n.p===id).reduce((a,n)=>a+n.need,0),0);
+ shw(head(esc(pname(id)))+`<div class="shbody">
+ <h1 style="font-size:30px">${esc(pname(id))}</h1><p class="sub">${esc(id)}${p.selling?' · final product':''}</p>
+ <div class="big3"><div><b>${num(p.stock)}</b><span>in stock</span></div><div><b>${num(p.minimum)}</b><span>minimum</span></div><div><b>${num(openNeed)}</b><span>needed by open orders</span></div></div>
+ <div class="lbl">Count</div><div class="row"><input id="cnt" type="number" inputmode="decimal" placeholder="How many are on the shelf?" aria-label="Counted quantity" style="flex:1;width:auto"><button class="btn pri" id="docount"${SETUP?'':' disabled'}>Save count</button></div>
+ ${b?`<div class="lbl">Made by</div><div class="list"><button class="li" data-bom="${esc(b)}"><div class="nm">BOM: ${esc(bomName(b))}<small>Uses ${ins(b).map(r=>num(mult(r))+' × '+esc(pname(r.products_id))).join(', ')}</small></div><div></div></button></div>`:''}
+ ${used.length?`<div class="lbl">Used in</div><div class="list">${used.map(r=>`<button class="li" data-bom="${esc(r.bom_id)}"><div class="nm">${esc(bomName(r.bom_id))}<small>${num(mult(r))} per piece</small></div><div></div></button>`).join('')}</div>`:''}
+ <div class="lbl">History</div>${h.length?`<div class="hist">${h.map(s=>`<div class="hrow"><span class="d">${fmtD(s.date_created)}</span><span>${esc(s.note||s.type)}</span><span class="q ${s.quantity<0?'m':'p'}">${s.quantity>0?'+':''}${num(s.quantity)}</span></div>`).join('')}</div>`:'<div class="empty">No moves yet.</div>'}
+ </div>`);
+ on('docount',()=>{const v=document.getElementById('cnt').value;if(v===''){toast('Enter the number you counted.');return}const c=+v;const diff=+((c-(+p.stock||0)).toFixed(3));if(!diff){toast('Stock already matches.');return}
+  const note='Count: '+num(c)+' found';
+  act(`${pname(id)}: count saved (${diff>0?'+':''}${num(diff)})`,()=>move(id,diff,'adjustment',note),()=>sb.from('stock_movements').insert({status:'published',type:'adjustment',product:id,quantity:diff,note}))});
+}
+function showBom(id){
+ const b=B(id);const o=outs(id);
+ shw(head('BOM')+`<div class="shbody">
+ <h1 style="font-size:30px">${esc(bomName(id))}</h1><p class="sub">Makes ${o.map(r=>num(mult(r))+' × '+esc(pname(r.products_id))).join(', ')||'nothing yet'} each time</p>
+ <div class="lbl">Goes in, per piece</div>
+ ${ins(id).length?`<div class="mats">${ins(id).map(r=>`<div class="mat"><div class="nm">${esc(pname(r.products_id))}<small>${esc(r.products_id)} · ${num(P(r.products_id).stock)} in stock</small></div><div class="need">× ${num(mult(r))}</div><div></div></div>`).join('')}</div>`:'<div class="empty">Nothing listed.</div>'}
+ ${b&&b.processes?`<div class="lbl">Steps</div><div class="steps">${esc(b.processes)}</div>`:''}
+ ${o[0]?`<div class="lbl">Tree</div><div class="scroll"><div class="tree">${bomTree(o[0].products_id)}</div></div>`:''}
+ </div>`);
+}
+
+/* sign-in, live app only */
+function showLogin(msg){
+ document.body.classList.add('out');closeSheet();
+ V.innerHTML=`<div class="login"><h2>Sign in</h2><p class="note">You stay signed in on this device after that.</p><form id="lf" method="post" action="#"><div class="fld" style="margin-top:14px"><label for="lemail">Email</label><input id="lemail" name="email" type="email" autocomplete="username" autocapitalize="none" required value="${esc(ls.get('floor.email')||'')}"></div><div class="fld"><label for="lpass">Password</label><input id="lpass" name="password" type="password" autocomplete="current-password" required></div><button class="btn pri big" style="width:100%">Sign in</button></form><p class="lerr" id="lerr" role="alert">${esc(msg||'')}</p></div>`;
+}
+V.addEventListener('submit',async e=>{
+ if(e.target.id!=='lf')return;e.preventDefault();
+ const m=document.getElementById('lemail').value.trim(),pw=document.getElementById('lpass').value;if(!m||!pw)return;
+ ls.set('floor.email',m);const er=document.getElementById('lerr');er.textContent='';
+ const b=e.target.querySelector('button');b.disabled=true;b.textContent='Signing in…';
+ const{data,error}=await sb.auth.signInWithPassword({email:m,password:pw});
+ if(error){b.disabled=false;b.textContent='Sign in';er.textContent=/invalid/i.test(error.message)?'Wrong email or password.':/rate|too many/i.test(error.message)?'Too many tries. Wait a few minutes.':!navigator.onLine?'You’re offline. Connect to sign in.':error.message;return}
+ if(data&&data.session)signedIn(data.session);
+});
+async function signedIn(s){
+ if(AUTHED&&EMAIL===s.user.email)return;
+ AUTHED=true;EMAIL=s.user.email||'';document.body.classList.remove('out');
+ const me=document.getElementById('me');me.hidden=false;me.title='Signed in as '+EMAIL;
+ render();await load();render();
+}
+async function signOut(){closeSheet();try{await sb.auth.signOut({scope:'local'})}catch(e){}AUTHED=false;EMAIL='';try{localStorage.removeItem('floor.cache')}catch(e){}D={products:[],bom:[],bin:[],bout:[],mo:[],po:[],products_po:[],sm:[]};document.getElementById('me').hidden=true;showLogin()}
+async function boot(){
+ if(!LIVE){render();return}
+ let s=null;try{const{data}=await sb.auth.getSession();s=data&&data.session}catch(e){}
+ if(s)signedIn(s);else if(ls.get('floor.cache')&&!navigator.onLine){AUTHED=true;render();toast('You’re offline. Showing the last data loaded.')}else showLogin();
+ sb.auth.onAuthStateChange((ev,ss)=>{if(ss&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION')&&!AUTHED)setTimeout(()=>signedIn(ss),0)});
+ document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&AUTHED&&!SH.classList.contains('on')){await load();render()}});
+ setInterval(async()=>{if(document.visibilityState==='visible'&&AUTHED&&!SH.classList.contains('on')&&!BUSY){await load();render()}},60000);
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+/* events */
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;TAB=b.dataset.tab;ls.set('floor.tab',TAB);render();try{window.scrollTo(0,0)}catch(_){}});
+document.getElementById('me').addEventListener('click',signOut);
+document.addEventListener('click',e=>{
+ const t=e.target;
+ if(t.closest('#close')){closeSheet();return}
+ if(t===SH){closeSheet();return}
+ const mo_=t.closest('[data-mo]');if(mo_){openSheet(()=>showMo(mo_.dataset.mo));return}
+ const pr=t.closest('[data-prod]');if(pr){openSheet(()=>showProd(pr.dataset.prod));return}
+ const bm=t.closest('[data-bom]');if(bm){openSheet(()=>showBom(bm.dataset.bom));return}
+ const tp=t.closest('[data-tp]');if(tp){treeP=tp.dataset.tp;render();return}
+ const sf=t.closest('[data-sf]');if(sf){stockF=sf.dataset.sf;render();return}
+ const po2=t.closest('[data-po-recv]');if(po2){const o=D.po.find(x=>String(x.id)===po2.dataset.poRecv);if(!o)return;const pid=poProd(o);
+  act(`${o.name||'Purchase'} received. Stock +${num(o.quantity)} ${pname(pid)}`,()=>{if(pid)move(pid,+o.quantity||0,'purchase','Received '+o.name);o.status='finished'},()=>sb.from('po').update({status:'finished'}).eq('id',o.id));return}
+ if(t.closest('#reset')){undoSnap=JSON.stringify(D);D=sample();saveDemo();closeSheet();render();toast('Sample data reset',true);return}
+});
+V.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;const pos=e.target.selectionStart;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(pos,pos)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SH.classList.contains('on'))closeSheet()});
+boot();
+}
+</script>
+</body>
+</html>
