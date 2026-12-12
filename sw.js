@@ -1,6 +1,6 @@
 // Keeps the app opening offline. Only the app's own files are cached; data calls go straight to Supabase.
-const CACHE='floor-v2';
-const SHELL=['./','index.html','supabase.js','manifest.webmanifest','fonts/schibsted-latin.woff2','fonts/schibsted-latin-ext.woff2','icons/hammer-180.png','icons/hammer-192.png','icons/hammer-512.png','icons/hammer-64.png'];
+const CACHE='floor-v3';
+const SHELL=['./','index.html','supabase.js','manifest.webmanifest','fonts/schibsted-latin.woff2','fonts/schibsted-latin-ext.woff2','icons/hand-180.png','icons/hand-192.png','icons/hand-512.png','icons/hand-64.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('floor-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
