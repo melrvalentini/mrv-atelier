@@ -1,7 +1,7 @@
 {
-  "name": "Floor",
-  "short_name": "Floor",
-  "description": "Manufacturing orders, BOMs, stock and purchases for the VALENTINI workshop floor.",
+  "name": "Atelier",
+  "short_name": "Atelier",
+  "description": "Manufacturing orders, BOMs, stock and purchases for the VALENTINI atelier.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

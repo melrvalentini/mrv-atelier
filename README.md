@@ -1,4 +1,4 @@
-# MRV-Atelier
+# Atelier
 
 Phone-first shop floor app for VALENTINI. Floor staff see manufacturing orders, start them, report a problem, and finish them. Finishing takes the materials out of stock and adds the made product. They can also look at BOMs as a tree, count stock, and mark purchases received.
 
