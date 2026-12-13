@@ -35,7 +35,12 @@ nav.tabs button[aria-pressed=true]{background:var(--line);color:var(--ink)}
 nav.tabs .n{font-size:12px;color:var(--acc)}
 nav.tabs .n.bad{color:var(--bad)}
 nav.tabs svg{width:18px;height:18px}
-body.out nav.tabs{display:none}
+body.out nav.tabs,body.out #refresh{display:none}
+#refresh{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--mute);display:grid;place-items:center;padding:0}
+#refresh svg{width:20px;height:20px}
+#refresh:hover{color:var(--ink);background:var(--line);border-color:var(--edge)}
+#refresh.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 main{max-width:1100px;margin:0 auto;padding:16px 16px 110px}
 h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:6px 0 4px;font-weight:600}
 .sub{color:var(--mute);margin:0 0 18px;font-size:15px}
@@ -161,6 +166,7 @@ button.node:hover{border-color:var(--edge)}
  nav.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:0;background:var(--panel);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around;z-index:30}
  nav.tabs button{flex-direction:column;gap:2px;font-size:12px;padding:6px 8px;min-height:52px}
  nav.tabs svg{width:22px;height:22px}
+ #refresh{margin-left:auto}
  #sh{border-left:0}
  #toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
 }
@@ -177,6 +183,7 @@ button.node:hover{border-color:var(--edge)}
   <button data-tab="stock" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 8l9-5 9 5-9 5-9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/></svg>Stock</button>
   <button data-tab="buy" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 4h2l2 11h11l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>Purchases</button>
  </nav>
+ <button id="refresh" class="rnd" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
 </header>
 <main id="v"><p class="sub">Loading…</p></main>
 <div id="sheet" role="dialog" aria-modal="true" aria-label="Details"><div id="sh"></div></div>
@@ -540,8 +547,16 @@ async function boot(){
  sb.auth.onAuthStateChange((ev,ss)=>{if(ss&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION')&&!AUTHED)setTimeout(()=>signedIn(ss),0)});
  document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&AUTHED&&!SH.classList.contains('on')){await load();render()}});
  setInterval(async()=>{if(document.visibilityState==='visible'&&AUTHED&&!SH.classList.contains('on')&&!BUSY){await load();render()}},60000);
- if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 }
+
+/* refresh button: reloads the latest data from Supabase */
+async function refresh(){
+ const b=document.getElementById('refresh');if(b.classList.contains('spin'))return;b.classList.add('spin');
+ try{if(LIVE){for(let i=0;i<30&&BUSY;i++)await new Promise(r=>setTimeout(r,100));await load()}render()}
+ finally{setTimeout(()=>b.classList.remove('spin'),300)}
+}
+document.getElementById('refresh').addEventListener('click',refresh);
 
 /* events */
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;TAB=b.dataset.tab;ls.set('floor.tab',TAB);render();try{window.scrollTo(0,0)}catch(_){}});
